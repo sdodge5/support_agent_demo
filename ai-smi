@@ -1,0 +1,619 @@
+<!-- =========================================================
+     TEST AN AI AGENT — drop-in HTML module
+     Colors: #004524 / #006937 / #edff06 / #efebe5 / #000
+     Fonts:  Montserrat (headings) + Figtree (body)
+     ========================================================= -->
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&family=Montserrat:wght@600;700;800&display=swap" rel="stylesheet">
+
+<div class="ai-sim" id="aiSim">
+  <div class="ai-inner">
+
+    <!-- Header -->
+    <div class="ai-header">
+      <span class="ai-eyebrow">Live Demo</span>
+      <h2>Test an AI Agent</h2>
+      <p class="ai-subtitle">Ask about an order, request a refund, or try your own question — watch the agent respond and the system work behind the scenes.</p>
+    </div>
+
+    <div class="ai-grid">
+      <!-- Chat panel -->
+      <div class="ai-panel ai-chat-panel">
+        <div class="ai-chat-head">
+          <div class="ai-avatar" aria-hidden="true">
+            <span class="ai-avatar-dot"></span>
+            AI
+          </div>
+          <div class="ai-chat-meta">
+            <div class="ai-chat-name">Support Agent</div>
+            <div class="ai-chat-status"><span class="ai-online"></span> Online · typically replies instantly</div>
+          </div>
+        </div>
+
+        <div class="ai-chat-box" id="chat" aria-live="polite">
+          <div class="ai-message ai-bot">
+            <div class="ai-bubble">Hi! Ask me anything about your order.</div>
+          </div>
+        </div>
+
+        <!-- Suggested prompts -->
+        <div class="ai-suggest" id="aiSuggest">
+          <button type="button" class="ai-chip" data-prompt="Where's my order?">Where's my order?</button>
+          <button type="button" class="ai-chip" data-prompt="I need a refund on my last order">I need a refund</button>
+          <button type="button" class="ai-chip" data-prompt="Can you help me?">Can you help me?</button>
+        </div>
+
+        <!-- Input -->
+        <div class="ai-input-area">
+          <input type="text" id="user-input" placeholder="Type a message..." autocomplete="off" />
+          <button id="aiSend" type="button" aria-label="Send message">
+            <span>Send</span>
+            <span class="ai-send-ico" aria-hidden="true">➤</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- System log panel -->
+      <div class="ai-panel ai-log-panel">
+        <div class="ai-log-head">
+          <h4>System Actions</h4>
+          <span class="ai-log-pulse" aria-hidden="true"></span>
+        </div>
+        <p class="ai-log-sub">Watch what happens under the hood.</p>
+        <div id="log" class="ai-log"></div>
+        <div class="ai-log-empty" id="aiLogEmpty">No actions yet — send a message to see the agent at work.</div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<style>
+  .ai-sim{
+    --ai-green:       #004524;
+    --ai-green-hover: #006937;
+    --ai-yellow:      #edff06;
+    --ai-cream:       #efebe5;
+    --ai-black:       #000000;
+    --ai-white:       #ffffff;
+    --ai-line:        rgba(0, 69, 36, 0.14);
+    --ai-shadow:      0 20px 45px -20px rgba(0, 69, 36, 0.35);
+    --ai-radius:      20px;
+
+    font-family: 'Figtree', 'Montserrat', system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+    color: var(--ai-black);
+    background: var(--ai-cream);
+    padding: 48px 20px;
+    border-radius: var(--ai-radius);
+    box-sizing: border-box;
+  }
+  .ai-sim *,
+  .ai-sim *::before,
+  .ai-sim *::after { box-sizing: border-box; }
+
+  .ai-sim .ai-inner{
+    max-width: 960px;
+    margin: 0 auto;
+    text-align: center;
+  }
+
+  /* Header */
+  .ai-sim .ai-eyebrow{
+    display:inline-block;
+    font-family:'Figtree', sans-serif;
+    font-weight:600;
+    font-size:12px;
+    letter-spacing:.18em;
+    text-transform:uppercase;
+    color:var(--ai-green);
+    background:var(--ai-yellow);
+    padding:6px 12px;
+    border-radius:999px;
+    margin-bottom:14px;
+  }
+  .ai-sim h2{
+    font-family:'Montserrat', sans-serif;
+    font-weight:800;
+    font-size: clamp(28px, 4vw, 40px);
+    line-height:1.1;
+    letter-spacing:-0.02em;
+    color:var(--ai-black);
+    margin:0 0 10px;
+  }
+  .ai-sim .ai-subtitle{
+    font-family:'Figtree', sans-serif;
+    font-size:15px;
+    color:#3a3a3a;
+    margin:0 auto 34px;
+    max-width:560px;
+  }
+
+  /* Grid layout */
+  .ai-sim .ai-grid{
+    display:grid;
+    grid-template-columns: 1.35fr 1fr;
+    gap:20px;
+    text-align:left;
+  }
+  @media (max-width: 820px){
+    .ai-sim .ai-grid{ grid-template-columns: 1fr; }
+  }
+
+  /* Panels */
+  .ai-sim .ai-panel{
+    background:var(--ai-white);
+    border:1px solid var(--ai-line);
+    border-radius:18px;
+    box-shadow: var(--ai-shadow);
+    overflow:hidden;
+    display:flex;
+    flex-direction:column;
+  }
+
+  /* Chat header */
+  .ai-sim .ai-chat-head{
+    display:flex;
+    align-items:center;
+    gap:12px;
+    padding:16px 18px;
+    background:var(--ai-green);
+    color:var(--ai-white);
+  }
+  .ai-sim .ai-avatar{
+    position:relative;
+    width:40px;
+    height:40px;
+    border-radius:50%;
+    background:var(--ai-yellow);
+    color:var(--ai-green);
+    display:inline-flex;
+    align-items:center;
+    justify-content:center;
+    font-family:'Montserrat', sans-serif;
+    font-weight:800;
+    font-size:13px;
+    letter-spacing:.02em;
+    flex-shrink:0;
+  }
+  .ai-sim .ai-avatar-dot{
+    position:absolute;
+    right:-2px;
+    bottom:-2px;
+    width:12px;
+    height:12px;
+    border-radius:50%;
+    background:var(--ai-yellow);
+    border:2px solid var(--ai-green);
+  }
+  .ai-sim .ai-chat-name{
+    font-family:'Montserrat', sans-serif;
+    font-weight:700;
+    font-size:15px;
+  }
+  .ai-sim .ai-chat-status{
+    font-family:'Figtree', sans-serif;
+    font-size:12px;
+    color:rgba(255,255,255,.8);
+    display:inline-flex;
+    align-items:center;
+    gap:6px;
+  }
+  .ai-sim .ai-online{
+    width:8px;
+    height:8px;
+    border-radius:50%;
+    background:var(--ai-yellow);
+    box-shadow: 0 0 0 0 rgba(237, 255, 6, .6);
+    animation: aiPulseDot 1.8s ease-out infinite;
+  }
+  @keyframes aiPulseDot{
+    0%   { box-shadow: 0 0 0 0 rgba(237, 255, 6, .6); }
+    70%  { box-shadow: 0 0 0 8px rgba(237, 255, 6, 0);   }
+    100% { box-shadow: 0 0 0 0 rgba(237, 255, 6, 0);     }
+  }
+
+  /* Chat box */
+  .ai-sim .ai-chat-box{
+    padding:18px;
+    height:300px;
+    overflow-y:auto;
+    background:
+      repeating-linear-gradient(
+        45deg,
+        rgba(0, 69, 36, 0.04) 0 1px,
+        transparent 1px 14px
+      ),
+      var(--ai-cream);
+    display:flex;
+    flex-direction:column;
+    gap:10px;
+    scroll-behavior:smooth;
+  }
+  .ai-sim .ai-chat-box::-webkit-scrollbar{ width:8px; }
+  .ai-sim .ai-chat-box::-webkit-scrollbar-thumb{
+    background:var(--ai-line);
+    border-radius:8px;
+  }
+  .ai-sim .ai-chat-box::-webkit-scrollbar-thumb:hover{ background:var(--ai-green); }
+
+  /* Messages */
+  .ai-sim .ai-message{
+    display:flex;
+    width:100%;
+    animation: aiMsgIn .35s cubic-bezier(.3,.8,.4,1.1);
+  }
+  .ai-sim .ai-message.ai-user{ justify-content:flex-end; }
+  .ai-sim .ai-bubble{
+    font-family:'Figtree', sans-serif;
+    font-size:14.5px;
+    line-height:1.45;
+    padding:11px 15px;
+    border-radius:16px;
+    max-width:78%;
+    word-wrap:break-word;
+    box-shadow: 0 4px 10px -6px rgba(0, 69, 36, 0.25);
+  }
+  .ai-sim .ai-bot .ai-bubble{
+    background:var(--ai-white);
+    color:var(--ai-black);
+    border:1px solid var(--ai-line);
+    border-top-left-radius:4px;
+  }
+  .ai-sim .ai-user .ai-bubble{
+    background:var(--ai-green);
+    color:var(--ai-white);
+    border-top-right-radius:4px;
+  }
+  @keyframes aiMsgIn{
+    from{ opacity:0; transform:translateY(6px); }
+    to  { opacity:1; transform:translateY(0); }
+  }
+
+  /* Typing dots */
+  .ai-sim .ai-typing .ai-bubble{
+    display:inline-flex;
+    align-items:center;
+    gap:4px;
+    padding:12px 14px;
+  }
+  .ai-sim .ai-typing .ai-dot{
+    width:7px;
+    height:7px;
+    border-radius:50%;
+    background:var(--ai-green);
+    opacity:.5;
+    animation: aiTyping 1.2s infinite ease-in-out;
+  }
+  .ai-sim .ai-typing .ai-dot:nth-child(2){ animation-delay:.15s; }
+  .ai-sim .ai-typing .ai-dot:nth-child(3){ animation-delay:.3s;  }
+  @keyframes aiTyping{
+    0%, 80%, 100% { transform:translateY(0);    opacity:.4; }
+    40%           { transform:translateY(-3px); opacity:1;  }
+  }
+
+  /* Suggested chips */
+  .ai-sim .ai-suggest{
+    display:flex;
+    flex-wrap:wrap;
+    gap:8px;
+    padding:14px 16px 0;
+    background:var(--ai-white);
+    transition: opacity .3s ease, max-height .4s ease, padding .3s ease;
+    max-height:120px;
+    overflow:hidden;
+  }
+  .ai-sim .ai-suggest.hidden{
+    opacity:0;
+    max-height:0;
+    padding-top:0;
+  }
+  .ai-sim .ai-chip{
+    font-family:'Figtree', sans-serif;
+    font-weight:600;
+    font-size:12.5px;
+    padding:8px 14px;
+    border:1.5px solid var(--ai-green);
+    background:transparent;
+    color:var(--ai-green);
+    border-radius:999px;
+    cursor:pointer;
+    transition: all .2s ease;
+  }
+  .ai-sim .ai-chip:hover{
+    background:var(--ai-green-hover);
+    border-color:var(--ai-green-hover);
+    color:var(--ai-yellow);
+    transform:translateY(-1px);
+  }
+  .ai-sim .ai-chip:focus-visible{
+    outline:3px solid var(--ai-yellow);
+    outline-offset:2px;
+  }
+
+  /* Input area */
+  .ai-sim .ai-input-area{
+    display:flex;
+    gap:8px;
+    padding:14px 16px 16px;
+    background:var(--ai-white);
+    border-top:1px solid var(--ai-line);
+  }
+  .ai-sim .ai-input-area input{
+    flex:1;
+    font-family:'Figtree', sans-serif;
+    font-size:14px;
+    padding:12px 16px;
+    border:1.5px solid var(--ai-line);
+    border-radius:999px;
+    background:var(--ai-cream);
+    color:var(--ai-black);
+    outline:none;
+    transition: border-color .2s ease, background .2s ease, box-shadow .2s ease;
+  }
+  .ai-sim .ai-input-area input::placeholder{ color:#7a7a7a; }
+  .ai-sim .ai-input-area input:focus{
+    border-color:var(--ai-green);
+    background:var(--ai-white);
+    box-shadow: 0 0 0 3px rgba(0, 69, 36, .1);
+  }
+  .ai-sim .ai-input-area button{
+    display:inline-flex;
+    align-items:center;
+    gap:6px;
+    font-family:'Figtree', sans-serif;
+    font-weight:700;
+    font-size:14px;
+    padding:12px 20px;
+    background:var(--ai-green);
+    color:var(--ai-white);
+    border:2px solid var(--ai-green);
+    border-radius:999px;
+    cursor:pointer;
+    transition: all .2s ease;
+  }
+  .ai-sim .ai-input-area button:hover{
+    background:var(--ai-green-hover);
+    border-color:var(--ai-green-hover);
+    color:var(--ai-yellow);
+    transform:translateY(-1px);
+    box-shadow: 0 10px 20px -10px rgba(0, 69, 36, 0.55);
+  }
+  .ai-sim .ai-input-area button:active{ transform:translateY(0); }
+  .ai-sim .ai-input-area button:focus-visible{
+    outline:3px solid var(--ai-yellow);
+    outline-offset:2px;
+  }
+  .ai-sim .ai-send-ico{
+    display:inline-block;
+    transition: transform .2s ease;
+  }
+  .ai-sim .ai-input-area button:hover .ai-send-ico{ transform: translateX(3px); }
+
+  /* Log panel */
+  .ai-sim .ai-log-panel{
+    padding:22px 22px 24px;
+  }
+  .ai-sim .ai-log-head{
+    display:flex;
+    align-items:center;
+    gap:8px;
+    margin-bottom:4px;
+  }
+  .ai-sim .ai-log-panel h4{
+    font-family:'Montserrat', sans-serif;
+    font-weight:700;
+    font-size:15px;
+    margin:0;
+    color:var(--ai-black);
+  }
+  .ai-sim .ai-log-pulse{
+    width:8px;
+    height:8px;
+    border-radius:50%;
+    background:var(--ai-green);
+    position:relative;
+  }
+  .ai-sim .ai-log-pulse.active{
+    background:var(--ai-yellow);
+    box-shadow: 0 0 0 0 rgba(237, 255, 6, .7);
+    animation: aiPulseDot 1.2s ease-out infinite;
+  }
+  .ai-sim .ai-log-sub{
+    font-family:'Figtree', sans-serif;
+    font-size:13px;
+    color:#6a6a6a;
+    margin:0 0 14px;
+  }
+  .ai-sim .ai-log{
+    display:flex;
+    flex-direction:column;
+    gap:8px;
+  }
+  .ai-sim .ai-log-empty{
+    font-family:'Figtree', sans-serif;
+    font-size:13px;
+    color:#7a7a7a;
+    font-style:italic;
+    padding:16px;
+    border:1px dashed var(--ai-line);
+    border-radius:12px;
+    text-align:center;
+  }
+  .ai-sim .ai-log-empty.hidden{ display:none; }
+
+  .ai-sim .ai-log-item{
+    display:flex;
+    align-items:center;
+    gap:10px;
+    padding:10px 14px;
+    background:var(--ai-cream);
+    border:1px solid var(--ai-line);
+    border-radius:12px;
+    font-family:'Figtree', sans-serif;
+    font-size:13.5px;
+    font-weight:500;
+    color:var(--ai-black);
+    opacity:0;
+    transform:translateX(-6px);
+    animation: aiLogIn .45s cubic-bezier(.3,.8,.4,1.1) forwards;
+  }
+  .ai-sim .ai-log-item .ai-check{
+    width:22px;
+    height:22px;
+    flex-shrink:0;
+    border-radius:50%;
+    background:var(--ai-green);
+    color:var(--ai-yellow);
+    display:inline-flex;
+    align-items:center;
+    justify-content:center;
+    font-size:11px;
+    font-weight:800;
+  }
+  .ai-sim .ai-log-item:last-child .ai-check{
+    background:var(--ai-yellow);
+    color:var(--ai-green);
+  }
+  @keyframes aiLogIn{
+    to{ opacity:1; transform:translateX(0); }
+  }
+
+  /* Mobile */
+  @media (max-width: 520px){
+    .ai-sim{ padding: 32px 14px; }
+    .ai-sim .ai-chat-box{ height:260px; }
+    .ai-sim .ai-input-area button span:first-child{ display:none; }
+    .ai-sim .ai-input-area button{ padding:12px 14px; }
+  }
+
+  @media (prefers-reduced-motion: reduce){
+    .ai-sim *,
+    .ai-sim *::before,
+    .ai-sim *::after{
+      animation-duration: .001ms !important;
+      transition-duration: .001ms !important;
+    }
+  }
+</style>
+
+<script>
+(function(){
+  const root       = document.getElementById('aiSim');
+  if(!root) return;
+
+  const input      = root.querySelector('#user-input');
+  const sendBtn    = root.querySelector('#aiSend');
+  const chat       = root.querySelector('#chat');
+  const log        = root.querySelector('#log');
+  const logEmpty   = root.querySelector('#aiLogEmpty');
+  const logPulse   = root.querySelector('.ai-log-pulse');
+  const suggest    = root.querySelector('#aiSuggest');
+
+  function addMessage(text, who){
+    const wrap = document.createElement('div');
+    wrap.className = 'ai-message ' + (who === 'user' ? 'ai-user' : 'ai-bot');
+    const bubble = document.createElement('div');
+    bubble.className = 'ai-bubble';
+    bubble.textContent = text;
+    wrap.appendChild(bubble);
+    chat.appendChild(wrap);
+    chat.scrollTop = chat.scrollHeight;
+    return wrap;
+  }
+
+  function addTyping(){
+    const wrap = document.createElement('div');
+    wrap.className = 'ai-message ai-bot ai-typing';
+    const bubble = document.createElement('div');
+    bubble.className = 'ai-bubble';
+    bubble.innerHTML = '<span class="ai-dot"></span><span class="ai-dot"></span><span class="ai-dot"></span>';
+    wrap.appendChild(bubble);
+    chat.appendChild(wrap);
+    chat.scrollTop = chat.scrollHeight;
+    return wrap;
+  }
+
+  function renderActions(actions){
+    log.innerHTML = '';
+    logEmpty.classList.add('hidden');
+    logPulse.classList.add('active');
+
+    actions.forEach((action, index) => {
+      setTimeout(() => {
+        const item = document.createElement('div');
+        item.className = 'ai-log-item';
+        item.innerHTML = '<span class="ai-check">✓</span><span>' + action + '</span>';
+        log.appendChild(item);
+
+        if(index === actions.length - 1){
+          setTimeout(() => logPulse.classList.remove('active'), 600);
+        }
+      }, index * 450);
+    });
+  }
+
+  function getResponse(userText){
+    const t = userText.toLowerCase();
+    if(t.includes('order') || t.includes('track') || t.includes('shipping') || t.includes('delivery')){
+      return {
+        response: "I found your order! It's currently being shipped and will arrive in 2 days.",
+        actions: ['Order status retrieved', 'Tracking link sent', 'Customer record updated']
+      };
+    }
+    if(t.includes('refund') || t.includes('return') || t.includes('money back')){
+      return {
+        response: "I've initiated your refund. You'll see it within 3-5 business days.",
+        actions: ['Refund processed', 'CRM updated', 'Confirmation email sent']
+      };
+    }
+    if(t.includes('cancel')){
+      return {
+        response: "No problem — I've cancelled that for you and sent a confirmation to your email.",
+        actions: ['Cancellation confirmed', 'Inventory released', 'Email notification sent']
+      };
+    }
+    if(t.includes('hello') || t.includes('hi') || t.includes('hey')){
+      return {
+        response: "Hey there! I can help with orders, refunds, or cancellations. What do you need?",
+        actions: ['Greeting detected', 'Intent classifier ran', 'Session warm-started']
+      };
+    }
+    return {
+      response: "Got it — I've flagged this for our team. Anything else I can help with?",
+      actions: ['Intent detected', 'AI response generated', 'Conversation logged']
+    };
+  }
+
+  function sendMessage(text){
+    const userText = (text ?? input.value).trim();
+    if(!userText) return;
+
+    // Hide suggestion chips after first message
+    suggest.classList.add('hidden');
+
+    addMessage(userText, 'user');
+    input.value = '';
+
+    const typing = addTyping();
+
+    setTimeout(() => {
+      typing.remove();
+      const { response, actions } = getResponse(userText);
+      addMessage(response, 'bot');
+      renderActions(actions);
+    }, 1100);
+  }
+
+  sendBtn.addEventListener('click', () => sendMessage());
+  input.addEventListener('keydown', (e) => {
+    if(e.key === 'Enter'){ e.preventDefault(); sendMessage(); }
+  });
+
+  // Suggested prompt chips
+  suggest.querySelectorAll('.ai-chip').forEach(chip => {
+    chip.addEventListener('click', () => sendMessage(chip.dataset.prompt));
+  });
+})();
+</script>
